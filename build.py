@@ -7,6 +7,7 @@ import pathlib
 import re
 import shutil
 import sys
+import textwrap
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -58,7 +59,17 @@ def day(date):
     return f'<time datetime="{date:%Y-%m-%d}">{date.day} {date:%B %Y}</time>'
 
 
-def write(out, path, title, name, menu, main):
+def preview(title, body, picture):
+    text = textwrap.shorten(html.unescape(re.sub(r'<[^>]+>', ' ', body)), 180, placeholder='...')
+    image = f'\n<meta property="og:image" content="{SITE_URL}{picture}">\n<meta name="twitter:card" content="summary_large_image">' if picture else ''
+    return f'<meta property="og:title" content="{html.escape(title)}">\n<meta property="og:description" content="{html.escape(text or title)}">{image}'
+
+
+def reply(address, title):
+    return f'<p class="reply"><a href="mailto:{address}?subject={urllib.parse.quote(title)}">Write back</a></p>' if address else ''
+
+
+def write(out, path, title, name, menu, main, body, picture=None):
     heading = title if title == name else f'{title} | {name}'
     links = ''.join(f'<a href="{href}">{label}</a>' for href, label in menu)
     page = f'''<!DOCTYPE html>
@@ -67,6 +78,7 @@ def write(out, path, title, name, menu, main):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(heading)}</title>
+{preview(title, body, picture)}
 <link rel="stylesheet" href="/site.css">
 <link rel="alternate" type="application/rss+xml" title="{html.escape(name)}" href="/rss/index.xml">
 </head>
@@ -113,18 +125,19 @@ def build(out):
         raise SystemExit(f'The feed has {len(posts)} posts and the blog lists {len(listed)}')
 
     rows = '\n'.join(f'<li><a href="{p["path"]}">{html.escape(p["title"])}</a>{day(p["date"])}{thumb(p)}</li>' for p in posts)
-    intro = local(between(r'<div class="byline"[^>]*>(.*?)</div>', home), own, out)
-    write(out, '/', name, name, menu, f'<h1>{html.escape(name)}</h1>\n<div class="spread"><div class="prose">{intro}</div>{figure(posts[0])}</div>\n<ul class="notes">\n{rows}\n</ul>')
+    byline = local(between(r'<div class="byline"[^>]*>(.*?)</div>', home), own, out)
+    intro = '\n'.join(re.findall(r'<p>.*?</p>', byline, re.S)[:2])
+    pages = {path: local(between(r'<div class="pages-item-body">(.*?)</div>\s*</main>', get(path).decode()), own, out) for path, _ in menu}
+    address = next(iter(re.findall(r'href="mailto:([^"?]+)', ''.join(pages.values()))), None)
+    write(out, '/', name, name, menu, f'<h1>{html.escape(name)}</h1>\n<div class="prose">{intro}</div>\n{reply(address, name)}\n<ul class="notes">\n{rows}\n</ul>', intro, posts[0]['src'])
 
     for i, post in enumerate(posts):
         newer = posts[i - 1] if i else None
         older = posts[i + 1] if i + 1 < len(posts) else None
-        write(out, post['path'], post['title'], name, menu, f'<article>\n<h1>{html.escape(post["title"])}</h1>\n<p class="date">{day(post["date"])}</p>\n<div class="spread"><div class="prose">{post["body"]}</div>{figure(post)}</div>\n</article>\n<nav class="beside">{beside("Older", older)}{beside("Newer", newer)}</nav>')
+        write(out, post['path'], post['title'], name, menu, f'<article>\n<h1>{html.escape(post["title"])}</h1>\n<p class="date">{day(post["date"])}</p>\n<div class="spread"><div class="prose">{post["body"]}</div>{figure(post)}</div>\n{reply(address, post["title"])}\n</article>\n<nav class="beside">{beside("Older", older)}{beside("Newer", newer)}</nav>', post['body'], post['src'])
 
     for path, label in menu:
-        page = get(path).decode()
-        body = local(between(r'<div class="pages-item-body">(.*?)</div>\s*</main>', page), own, out)
-        write(out, path, html.unescape(label), name, menu, f'<h1>{label}</h1>\n<div class="prose">{body}</div>')
+        write(out, path, html.unescape(label), name, menu, f'<h1>{label}</h1>\n<div class="prose page">{pages[path]}</div>', pages[path])
 
     items = ''.join(
         f'<item><title>{html.escape(p["title"])}</title><link>{SITE_URL}{p["path"]}</link><guid>{SITE_URL}{p["path"]}</guid>'

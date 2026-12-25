@@ -6,6 +6,8 @@ A site that shows the posts written in Mataroa, in large black type on white, wi
 
 `python3 tests/check.py` builds a small made-up blog and checks the result. Add `out <feed file>` to check the real site against the real feed. Any page that carries the name in the blog's old address fails. A post without a picture still goes out.
 
+The front page shows the first two paragraphs of the introduction in Mataroa. The "Write back" links use the first email address on a page in the menu, and disappear if there is none. A quote on one of those pages shows in large type.
+
 ## Pictures
 
 A post that starts with an image shows it as its picture, with the image's description as the credit. `pictures.json` holds the pictures for posts that do not.
