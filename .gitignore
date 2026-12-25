@@ -1,0 +1,5 @@
+out/
+tests/out/
+tests/out-pictures/
+pictures-found/
+__pycache__/

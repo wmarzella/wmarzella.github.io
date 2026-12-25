@@ -1,0 +1,150 @@
+import email.utils
+import hashlib
+import html
+import json
+import os
+import pathlib
+import re
+import shutil
+import sys
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+ROOT = pathlib.Path(__file__).resolve().parent
+SOURCE = os.environ['SOURCE'].rstrip('/')
+SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8326').rstrip('/')
+PICTURES = pathlib.Path(os.environ.get('PICTURES', ROOT / 'pictures.json'))
+LEAD = re.compile(r'\s*<p><img alt="([^"]*)" src="([^"]+)"\s*/?></p>')
+
+
+def get(path):
+    request = urllib.request.Request(urllib.parse.urljoin(SOURCE, path), headers={'User-Agent': 'notes-to-myself'})
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return response.read()
+
+
+def between(pattern, page):
+    match = re.search(pattern, page, re.S)
+    if not match:
+        raise SystemExit(f'The blog page has changed shape: nothing matches {pattern}')
+    return match.group(1).strip()
+
+
+def local(markup, own, out):
+    markup = own.sub('', markup)
+    for address in set(re.findall(r'<img[^>]*src="([^"]+)"', markup)):
+        name = hashlib.sha256(address.encode()).hexdigest()[:16] + pathlib.PurePosixPath(urllib.parse.urlparse(address).path).suffix
+        target = out / 'images' / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(get(html.unescape(address)))
+        markup = markup.replace(f'src="{address}"', f'src="/images/{name}"')
+    return markup
+
+
+def illustrated(post, chosen):
+    lead = LEAD.match(post['body'])
+    if lead:
+        return {**post, 'caption': lead.group(1), 'src': lead.group(2), 'body': post['body'][lead.end():]}
+    picture = chosen.get(post['path'])
+    return {**post, 'caption': html.escape(picture['caption']), 'src': picture['src']} if picture else {**post, 'src': None}
+
+
+def figure(post):
+    return f'<figure class="lead"><img src="{post["src"]}" alt="{post["caption"]}"><figcaption>{post["caption"]}</figcaption></figure>' if post['src'] else ''
+
+
+def day(date):
+    return f'<time datetime="{date:%Y-%m-%d}">{date.day} {date:%B %Y}</time>'
+
+
+def write(out, path, title, name, menu, main):
+    heading = title if title == name else f'{title} | {name}'
+    links = ''.join(f'<a href="{href}">{label}</a>' for href, label in menu)
+    page = f'''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(heading)}</title>
+<link rel="stylesheet" href="/site.css">
+<link rel="alternate" type="application/rss+xml" title="{html.escape(name)}" href="/rss/index.xml">
+</head>
+<body>
+<header><a class="mark" href="/">{html.escape(name)}</a><nav>{links}</nav></header>
+<main>
+{main}
+</main>
+<footer><a href="/">All the notes</a><a href="/rss/index.xml">RSS</a></footer>
+</body>
+</html>
+'''
+    target = out / path.strip('/') / 'index.html'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(page)
+
+
+def beside(label, post):
+    return f'<a href="{post["path"]}"><span>{label}</span>{html.escape(post["title"])}</a>' if post else '<span></span>'
+
+
+def thumb(post):
+    return f'<img src="{post["src"]}" alt="" loading="lazy">' if post['src'] else ''
+
+
+def build(out):
+    channel = ET.fromstring(get('/rss/')).find('channel')
+    name = channel.findtext('title')
+    own = re.compile(rf'https?://(?:{re.escape(urllib.parse.urlparse(channel.findtext("link")).hostname)}|(?:[a-z0-9-]+\.)?mataroa\.blog)(?=/)')
+    chosen = json.loads(PICTURES.read_text())
+    home = get('/').decode()
+    menu = re.findall(r'<a href="(/[^"]+/)">\s*([^<]+?)\s*</a>', between(r'<nav>(.*?)</nav>', home)) if '<nav>' in home else []
+    posts = [
+        illustrated({
+            'title': item.findtext('title'),
+            'path': own.sub('', item.findtext('link')),
+            'date': email.utils.parsedate_to_datetime(item.findtext('pubDate')),
+            'body': local(item.findtext('description'), own, out),
+        }, chosen)
+        for item in channel.findall('item')
+    ]
+    listed = set(re.findall(r'href="(/blog/[^"]+/)"', home))
+    if not posts or listed != {post['path'] for post in posts}:
+        raise SystemExit(f'The feed has {len(posts)} posts and the blog lists {len(listed)}')
+
+    rows = '\n'.join(f'<li><a href="{p["path"]}">{html.escape(p["title"])}</a>{day(p["date"])}{thumb(p)}</li>' for p in posts)
+    intro = local(between(r'<div class="byline"[^>]*>(.*?)</div>', home), own, out)
+    write(out, '/', name, name, menu, f'<h1>{html.escape(name)}</h1>\n<div class="spread"><div class="prose">{intro}</div>{figure(posts[0])}</div>\n<ul class="notes">\n{rows}\n</ul>')
+
+    for i, post in enumerate(posts):
+        newer = posts[i - 1] if i else None
+        older = posts[i + 1] if i + 1 < len(posts) else None
+        write(out, post['path'], post['title'], name, menu, f'<article>\n<h1>{html.escape(post["title"])}</h1>\n<p class="date">{day(post["date"])}</p>\n<div class="spread"><div class="prose">{post["body"]}</div>{figure(post)}</div>\n</article>\n<nav class="beside">{beside("Older", older)}{beside("Newer", newer)}</nav>')
+
+    for path, label in menu:
+        page = get(path).decode()
+        body = local(between(r'<div class="pages-item-body">(.*?)</div>\s*</main>', page), own, out)
+        write(out, path, html.unescape(label), name, menu, f'<h1>{label}</h1>\n<div class="prose">{body}</div>')
+
+    items = ''.join(
+        f'<item><title>{html.escape(p["title"])}</title><link>{SITE_URL}{p["path"]}</link><guid>{SITE_URL}{p["path"]}</guid>'
+        f'<pubDate>{email.utils.format_datetime(p["date"])}</pubDate><description>{html.escape(re.sub(chr(34) + "/", chr(34) + SITE_URL + "/", p["body"]))}</description></item>\n'
+        for p in posts
+    )
+    (out / 'rss').mkdir()
+    (out / 'rss' / 'index.xml').write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<rss version="2.0"><channel><title>{html.escape(name)}</title><link>{SITE_URL}</link><description>{html.escape(name)}</description>\n{items}</channel></rss>\n')
+    shutil.copytree(ROOT / 'static', out, dirs_exist_ok=True)
+    print(f'{len(posts)} posts and {len(menu)} pages')
+
+
+if __name__ == '__main__':
+    final = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / 'out').resolve()
+    draft = final.with_name(final.name + '.draft')
+    shutil.rmtree(draft, ignore_errors=True)
+    draft.mkdir(parents=True)
+    try:
+        build(draft)
+        shutil.rmtree(final, ignore_errors=True)
+        draft.rename(final)
+    finally:
+        shutil.rmtree(draft, ignore_errors=True)

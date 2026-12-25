@@ -1,0 +1,81 @@
+{
+ "query": {
+  "pages": {
+   "1": {
+    "title": "File:Free.jpg",
+    "index": 1,
+    "imageinfo": [
+     {
+      "width": 3000,
+      "height": 3000,
+      "thumburl": "http://HOST/1280px-Free.jpg",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "ObjectName": {
+        "value": "A Cup"
+       },
+       "Artist": {
+        "value": "<a href=\"x\">Ann Painter</a>"
+       },
+       "DateTimeOriginal": {
+        "value": "1880date QS:P571,+1880"
+       }
+      }
+     }
+    ]
+   },
+   "2": {
+    "title": "File:Licensed.jpg",
+    "index": 2,
+    "imageinfo": [
+     {
+      "width": 3000,
+      "height": 3000,
+      "thumburl": "http://HOST/1280px-Licensed.jpg",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "CC BY-SA 4.0"
+       },
+       "ObjectName": {
+        "value": "A Cup"
+       },
+       "Artist": {
+        "value": "<a href=\"x\">Ann Painter</a>"
+       },
+       "DateTimeOriginal": {
+        "value": "1880date QS:P571,+1880"
+       }
+      }
+     }
+    ]
+   },
+   "3": {
+    "title": "File:Tiny.jpg",
+    "index": 3,
+    "imageinfo": [
+     {
+      "width": 300,
+      "height": 300,
+      "thumburl": "http://HOST/1280px-Tiny.jpg",
+      "extmetadata": {
+       "LicenseShortName": {
+        "value": "Public domain"
+       },
+       "ObjectName": {
+        "value": "A Cup"
+       },
+       "Artist": {
+        "value": "<a href=\"x\">Ann Painter</a>"
+       },
+       "DateTimeOriginal": {
+        "value": "1880date QS:P571,+1880"
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

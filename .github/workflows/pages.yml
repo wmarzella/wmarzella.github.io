@@ -1,0 +1,33 @@
+name: Build and publish
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+env:
+  SOURCE: ${{ secrets.SOURCE }}
+  SITE_URL: https://wmarzella.github.io
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 build.py
+      - run: |
+          curl -fsSL "$SOURCE/rss/" -o "$RUNNER_TEMP/source.xml"
+          python3 tests/check.py out "$RUNNER_TEMP/source.xml"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+      - id: deploy
+        uses: actions/deploy-pages@v4
