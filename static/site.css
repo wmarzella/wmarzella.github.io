@@ -117,6 +117,25 @@ h1 {
   border-left: 3px solid var(--ink);
 }
 
+.page blockquote {
+  margin-bottom: 0.6em;
+  padding: 0;
+  border: 0;
+  font-size: clamp(1.7rem, 4.2vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.page:has(> blockquote) {
+  max-width: 24em;
+}
+
+.reply {
+  margin: 1.4em 0 0;
+  font-weight: 700;
+}
+
 .prose hr {
   border: 0;
   border-top: 1px solid var(--ink);

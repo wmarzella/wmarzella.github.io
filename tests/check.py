@@ -30,6 +30,22 @@ def problems(out, source_feed, pictured):
     wanted = [re.sub(r'^https?://[^/]+', '', i.findtext('link')) for i in items]
     if listed != wanted:
         found.append(f'home lists {len(listed)} posts, the source has {len(wanted)}, or the order differs')
+    if '<figure' in home:
+        found.append('home shows the newest picture twice')
+    intro = re.search(r'<div class="prose">(.*?)</div>', home, re.S)
+    if not intro or not 1 <= intro.group(1).count('<p>') <= 2:
+        found.append('home does not open with a short introduction')
+    address = re.search(r'mailto:[^"?]+', ''.join(pages.values()))
+    for name, text in pages.items():
+        preview = dict(re.findall(r'<meta property="og:(\w+)" content="([^"]*)">', text))
+        if not preview.get('title') or not preview.get('description'):
+            found.append(f'{name} has no title or description for a shared link')
+        if name == 'index.html' or name.startswith('blog/'):
+            picture = urllib.parse.urlparse(preview.get('image', ''))
+            if pictured and not (picture.scheme == 'https' and (out / picture.path.strip('/')).is_file()):
+                found.append(f'{name} has no picture for a shared link')
+            if address and address.group(0) not in text:
+                found.append(f'{name} gives no way to write back')
     for item, path in zip(items, wanted):
         page = pages.get(path.strip('/') + '/index.html', '')
         if words(item.findtext('description')) not in words(page):
@@ -40,7 +56,7 @@ def problems(out, source_feed, pictured):
                 found.append(f'{path} has no credited picture')
         elif lead.group(1) not in home:
             found.append(f'{path} does not show its picture on the home page')
-        elif page.count(lead.group(1)) != 1:
+        elif page.count(f'src="{lead.group(1)}"') != 1:
             found.append(f'{path} prints its picture twice')
         if html.escape(item.findtext('title')) not in page:
             found.append(f'{path} does not show its title')
