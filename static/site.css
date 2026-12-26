@@ -193,6 +193,90 @@ h1 {
   }
 }
 
+.annotated {
+  grid-template-columns: minmax(0, 34em);
+}
+
+.annotated .lead {
+  position: static;
+  order: -1;
+}
+
+.annotated .prose img {
+  display: inline-block;
+  max-width: calc(100% - 1.6em);
+  max-height: calc(100vh - 90px);
+  vertical-align: top;
+}
+
+.note-toggle {
+  position: absolute;
+  opacity: 0;
+}
+
+.note-mark {
+  padding: 0.5em 0.65em;
+  color: var(--point);
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 0;
+  vertical-align: super;
+  cursor: pointer;
+}
+
+img ~ .note-mark {
+  line-height: 1;
+  vertical-align: top;
+}
+
+.note-toggle:focus-visible + .note-mark {
+  outline: 3px solid var(--point);
+}
+
+.note {
+  display: none;
+  color: var(--quiet);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.note-toggle:checked + .note-mark + .note {
+  display: block;
+  margin: 0.6em 0;
+  padding-left: 1em;
+  border-left: 3px solid var(--ink);
+}
+
+.note-number {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+@media (min-width: 1000px) {
+  .note-toggle {
+    display: none;
+  }
+
+  .note-mark {
+    padding: 0 0 0 0.15em;
+    color: inherit;
+    cursor: auto;
+  }
+
+  .note,
+  .note-toggle:checked + .note-mark + .note {
+    --margin: clamp(16rem, 22vw, 22rem);
+
+    display: block;
+    float: right;
+    clear: right;
+    width: var(--margin);
+    margin: 0.2em calc(-2.5rem - var(--margin)) 1em 0;
+    padding: 0;
+    border: 0;
+  }
+}
+
 .notes {
   margin: clamp(48px, 7vw, 110px) 0 0;
   padding: 0;

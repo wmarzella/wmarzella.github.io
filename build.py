@@ -1,6 +1,7 @@
 import email.utils
 import hashlib
 import html
+import itertools
 import json
 import os
 import pathlib
@@ -16,7 +17,8 @@ ROOT = pathlib.Path(__file__).resolve().parent
 SOURCE = os.environ['SOURCE'].rstrip('/')
 SITE_URL = os.environ.get('SITE_URL', 'http://localhost:8326').rstrip('/')
 PICTURES = pathlib.Path(os.environ.get('PICTURES', ROOT / 'pictures.json'))
-LEAD = re.compile(r'\s*<p><img alt="([^"]*)" src="([^"]+)"\s*/?></p>')
+LEAD = re.compile(r'\s*<p><img alt="([^"]*)" src="([^"]+)"(?: title="([^"]*)")?\s*/?></p>')
+FOOTNOTES = re.compile(r'<div class="footnote">.*?<ol>(.*)</ol>\s*</div>', re.S)
 
 
 def get(path):
@@ -46,13 +48,38 @@ def local(markup, own, out):
 def illustrated(post, chosen):
     lead = LEAD.match(post['body'])
     if lead:
-        return {**post, 'caption': lead.group(1), 'src': lead.group(2), 'body': post['body'][lead.end():]}
+        return {**post, 'alt': lead.group(1), 'caption': lead.group(3) or lead.group(1), 'src': lead.group(2), 'body': post['body'][lead.end():]}
     picture = chosen.get(post['path'])
-    return {**post, 'caption': html.escape(picture['caption']), 'src': picture['src']} if picture else {**post, 'src': None}
+    if not picture:
+        return {**post, 'src': None}
+    caption = html.escape(picture['caption'])
+    return {**post, 'alt': caption, 'caption': caption, 'src': picture['src']}
+
+
+def annotated(body):
+    listed = FOOTNOTES.search(body)
+    if not listed:
+        return body
+    notes = {}
+    for name, note in re.findall(r'<li id="fn:([^"]+)">(.*?)</li>', listed.group(1), re.S):
+        note = re.sub(r'(?:\s|&nbsp;|&#160;)*<a class="footnote-backref".*?</a>', '', note, flags=re.S).strip()
+        notes[name] = re.sub(r'</p>\s*<p>', '<br>', note).removeprefix('<p>').removesuffix('</p>')
+    marks = itertools.count(1)
+
+    def beside_text(reference):
+        name, number = reference.groups()
+        toggle = f'note-{next(marks)}'
+        return (
+            f'<input class="note-toggle" type="checkbox" id="{toggle}" aria-label="Note {number}">'
+            f'<label class="note-mark" for="{toggle}">{number}</label>'
+            f'<small class="note"><span class="note-number">{number}</span> {notes[name]}</small>'
+        )
+
+    return re.sub(r'<sup id="fnref[^>]*><a class="footnote-ref" href="#fn:([^"]+)">(\d+)</a></sup>', beside_text, body.replace(listed.group(0), '').replace('<img ', '<img loading="lazy" '))
 
 
 def figure(post):
-    return f'<figure class="lead"><img src="{post["src"]}" alt="{post["caption"]}"><figcaption>{post["caption"]}</figcaption></figure>' if post['src'] else ''
+    return f'<figure class="lead"><img src="{post["src"]}" alt="{post["alt"]}"><figcaption>{post["caption"]}</figcaption></figure>' if post['src'] else ''
 
 
 def day(date):
@@ -134,7 +161,9 @@ def build(out):
     for i, post in enumerate(posts):
         newer = posts[i - 1] if i else None
         older = posts[i + 1] if i + 1 < len(posts) else None
-        write(out, post['path'], post['title'], name, menu, f'<article>\n<h1>{html.escape(post["title"])}</h1>\n<p class="date">{day(post["date"])}</p>\n<div class="spread"><div class="prose">{post["body"]}</div>{figure(post)}</div>\n{reply(address, post["title"])}\n</article>\n<nav class="beside">{beside("Older", older)}{beside("Newer", newer)}</nav>', post['body'], post['src'])
+        body = annotated(post['body'])
+        spread = 'spread' if body == post['body'] else 'spread annotated'
+        write(out, post['path'], post['title'], name, menu, f'<article>\n<h1>{html.escape(post["title"])}</h1>\n<p class="date">{day(post["date"])}</p>\n<div class="{spread}"><div class="prose">{body}</div>{figure(post)}</div>\n{reply(address, post["title"])}\n</article>\n<nav class="beside">{beside("Older", older)}{beside("Newer", newer)}</nav>', post['body'], post['src'])
 
     for path, label in menu:
         write(out, path, html.unescape(label), name, menu, f'<h1>{label}</h1>\n<div class="prose page">{pages[path]}</div>', pages[path])

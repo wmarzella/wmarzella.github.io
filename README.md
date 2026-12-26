@@ -17,6 +17,12 @@ A post that starts with an image shows it as its picture, with the image's descr
 
 It offers only pictures marked public domain or CC0. Commons often answers that its search is busy, so the script asks again and can take a minute.
 
+The title of the image in Markdown, `![what it shows](address "Painting, Painter, year. Public domain, Wikimedia Commons")`, holds the credit when the description says what the picture shows.
+
+## Notes in the margin
+
+Write a footnote the Mataroa way: `[^name]` in the text, and `[^name]: the note` on a line of its own at the end. On a wide screen the note sits in the margin beside its number. On a phone the number opens it. Put `[^name]` straight after an image to set its credit beside it. In a post with footnotes the first picture sits above the text, because the notes use the space beside it.
+
 ## Publishing
 
 GitHub rebuilds the site every hour. `SOURCE` is a secret in the repository settings. GitHub turns scheduled runs off after 60 days without a commit, and one click in the Actions tab turns them on again.
