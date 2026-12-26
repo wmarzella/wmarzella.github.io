@@ -4,4 +4,19 @@
 &lt;h2&gt;a part&lt;/h2&gt;
 &lt;ul&gt;&lt;li&gt;one&lt;/li&gt;&lt;/ul&gt;
 &lt;blockquote&gt;&lt;p&gt;said&lt;/p&gt;&lt;/blockquote&gt;
-&lt;p&gt;&lt;img alt=&quot;a cup&quot; src=&quot;https://oldnamegroup.mataroa.blog/images/cup.png&quot;&gt;&lt;/p&gt;</description><pubDate>Wed, 23 Dec 2026 00:00:00 +0000</pubDate></item><item><title>you can’t</title><link>https://blog.oldname.example/blog/older-one/</link><description>&lt;p&gt;Short.&lt;/p&gt;</description><pubDate>Mon, 03 Jun 2024 00:00:00 +0000</pubDate></item></channel></rss>
+&lt;p&gt;&lt;img alt=&quot;a cup&quot; src=&quot;https://oldnamegroup.mataroa.blog/images/cup.png&quot;&gt;&lt;/p&gt;</description><pubDate>Wed, 23 Dec 2026 00:00:00 +0000</pubDate></item><item><title>you can’t</title><link>https://blog.oldname.example/blog/older-one/</link><description>&lt;p&gt;Short.&lt;/p&gt;</description><pubDate>Mon, 03 Jun 2024 00:00:00 +0000</pubDate></item><item><title>with notes</title><link>https://blog.oldname.example/blog/with-notes/</link><description>&lt;p&gt;&lt;img alt=&quot;Two cups on a table&quot; src=&quot;https://mataroa.blog/images/cup.png?pair&quot; title=&quot;Two Cups, Ann Painter, 1881. Public domain, Wikimedia Commons&quot;&gt;&lt;/p&gt;
+&lt;p&gt;Before the aside.&lt;sup id=&quot;fnref:aside&quot;&gt;&lt;a class=&quot;footnote-ref&quot; href=&quot;#fn:aside&quot;&gt;1&lt;/a&gt;&lt;/sup&gt; After it.&lt;/p&gt;
+&lt;p&gt;&lt;img alt=&quot;A cup from the side&quot; src=&quot;https://mataroa.blog/images/cup.png?side&quot;&gt;&lt;sup id=&quot;fnref:cup&quot;&gt;&lt;a class=&quot;footnote-ref&quot; href=&quot;#fn:cup&quot;&gt;2&lt;/a&gt;&lt;/sup&gt;&lt;/p&gt;
+&lt;p&gt;The last line.&lt;/p&gt;
+&lt;div class=&quot;footnote&quot;&gt;
+&lt;hr&gt;
+&lt;ol&gt;
+&lt;li id=&quot;fn:aside&quot;&gt;
+&lt;p&gt;An aside with &lt;em&gt;weight&lt;/em&gt;.&lt;/p&gt;
+&lt;p&gt;It runs on.&amp;nbsp;&lt;a class=&quot;footnote-backref&quot; href=&quot;#fnref:aside&quot; title=&quot;Jump back to footnote 1 in the text&quot;&gt;↩&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;li id=&quot;fn:cup&quot;&gt;
+&lt;p&gt;A Cup, Ann Painter. &lt;a href=&quot;https://example.com/cup&quot;&gt;Public domain&lt;/a&gt;. &lt;a class=&quot;footnote-backref&quot; href=&quot;#fnref:cup&quot; title=&quot;Jump back to footnote 2 in the text&quot;&gt;↩&lt;/a&gt;&lt;/p&gt;
+&lt;/li&gt;
+&lt;/ol&gt;
+&lt;/div&gt;</description><pubDate>Sun, 02 Jun 2024 00:00:00 +0000</pubDate></item></channel></rss>

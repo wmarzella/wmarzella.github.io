@@ -19,6 +19,21 @@ def words(markup):
     return ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', markup)).split())
 
 
+def footnotes(post):
+    listed = re.search(r'<div class="footnote">.*</div>', post, re.S)
+    if not listed:
+        return post, []
+    text = re.sub(r'<sup id="fnref[^>]*>.*?</sup>', '', post.replace(listed.group(0), ''))
+    return text, [words(note).removesuffix('\u21a9').strip() for note in re.findall(r'<li id="fn:[^>]*>(.*?)</li>', listed.group(0), re.S)]
+
+
+def sidenotes(page):
+    pattern = r'<input class="note-toggle" type="checkbox" id="([^"]+)" aria-label="[^"]+"><label class="note-mark" for="([^"]+)">(\d+)</label><small class="note">(.*?)</small>'
+    found = re.findall(pattern, page, re.S)
+    joined = len({toggle for toggle, *_ in found}) == len(found) and all(toggle == mark for toggle, mark, *_ in found)
+    return re.sub(pattern, '', page, flags=re.S), [(int(number), words(note)) for _, _, number, note in found], joined
+
+
 def problems(out, source_feed, pictured):
     found = []
     pages = {p.relative_to(out).as_posix(): p.read_text() for p in out.rglob('*.html')}
@@ -48,8 +63,19 @@ def problems(out, source_feed, pictured):
                 found.append(f'{name} gives no way to write back')
     for item, path in zip(items, wanted):
         page = pages.get(path.strip('/') + '/index.html', '')
-        if words(item.findtext('description')) not in words(page):
+        text, notes = footnotes(item.findtext('description'))
+        shown, beside, joined = sidenotes(page)
+        if words(text) not in words(shown):
             found.append(f'{path} does not carry the whole post')
+        if beside != [(number, f'{number} {note}') for number, note in enumerate(notes, 1)]:
+            found.append(f'{path} has {len(notes)} footnotes but shows {beside} beside the text')
+        if not joined:
+            found.append(f'{path} has a note number that opens the wrong note')
+        if re.search(r'<img(?![^>]*alt="[^"]+)', re.sub(r'<nav.*?</nav>', '', page, flags=re.S)):
+            found.append(f'{path} has a picture without a description')
+        credited = re.match(r'\s*<p><img alt="([^"]*)" src="[^"]*" title="([^"]*)"', item.findtext('description'))
+        if credited and not re.search(rf'<figure class="lead"><img [^>]*alt="{re.escape(credited.group(1))}"><figcaption>{re.escape(credited.group(2))}</figcaption>', page):
+            found.append(f'{path} does not keep the description and the credit of its picture apart')
         lead = re.search(r'<figure class="lead"><img src="([^"]+)" alt="[^"]*"><figcaption>[^<]+</figcaption></figure>', page)
         if not lead:
             if pictured:
